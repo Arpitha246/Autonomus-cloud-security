@@ -16,11 +16,17 @@ def hash_password(password: str) -> str:
     return pwd_context.hash(password)
 
 
-def verify_password(plain_password: str, hashed_password: str) -> bool:
+def verify_password(
+    plain_password: str,
+    hashed_password: str,
+) -> bool:
     return pwd_context.verify(
         plain_password,
         hashed_password,
     )
+
+
+# JWT Token
 
 
 def create_access_token(
@@ -38,8 +44,10 @@ def create_access_token(
 
     to_encode.update({"exp": expire})
 
-    return jwt.encode(
+    encoded_jwt = jwt.encode(
         to_encode,
         settings.jwt_secret_key,
         algorithm=settings.jwt_algorithm,
     )
+
+    return encoded_jwt
