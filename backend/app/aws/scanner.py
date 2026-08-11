@@ -1,4 +1,5 @@
 from app.aws.client import get_aws_client
+from app.aws.remediation import remediate_s3_public_access
 from app.aws.s3_scanner import (
     get_s3_buckets,
     check_bucket_public_access,
