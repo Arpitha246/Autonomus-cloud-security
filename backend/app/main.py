@@ -1,4 +1,4 @@
-from app.api import auth_router, users_router
+from app.api import auth_router, users_router, aws_router
 from fastapi import FastAPI
 
 from app.core.config import settings
@@ -18,6 +18,7 @@ app = FastAPI(
 )
 app.include_router(auth_router)
 app.include_router(users_router)
+app.include_router(aws_router)
 @app.get("/")
 def root():
     return {
