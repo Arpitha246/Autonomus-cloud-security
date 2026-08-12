@@ -33,4 +33,15 @@ def check_iam_user_policies(iam, user_name: str):
                 ).model_dump()
             )
 
+        elif policy_name == "PowerUserAccess":
+            findings.append(
+                SecurityFinding(
+                    resource_type="IAM User",
+                    resource_name=user_name,
+                    issue="PowerUserAccess policy attached",
+                    risk="HIGH",
+                    remediation_available=False,
+                ).model_dump()
+            )
+
     return findings
