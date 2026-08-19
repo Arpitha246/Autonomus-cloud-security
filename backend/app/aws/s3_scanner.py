@@ -1,3 +1,4 @@
+from botocore.exceptions import ClientError
 from app.schemas.security import SecurityFinding
 from app.aws.client import get_aws_client
 from app.ml.predictor import predict_risk
@@ -75,8 +76,9 @@ def check_bucket_public_access(s3, bucket_name: str):
             ml_risk=ml_risk,
             remediation_available=remediation_available,
         ).model_dump()
-
-    except s3.exceptions.NoSuchPublicAccessBlockConfiguration:
+    except ClientError as e:
+        if e.response["Error"]["Code"] != "NoSuchPublicAccessBlockConfiguration":
+            raise
 
         rule_risk = "HIGH"
 
