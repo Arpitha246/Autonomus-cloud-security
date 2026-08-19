@@ -91,7 +91,7 @@ def check_security_group_rules(
                         issue=issue,
                         risk=final_risk,
                         ml_risk=ml_risk,
-                        remediation_available=True,
+                        remediation_available=False,
                     ).model_dump()
                 )
 
