@@ -1,5 +1,4 @@
 from app.aws.client import get_aws_client
-from app.aws.remediation import remediate_s3_public_access
 from app.aws.s3_scanner import (
     get_s3_buckets,
     check_bucket_public_access,
@@ -7,6 +6,7 @@ from app.aws.s3_scanner import (
 from app.aws.iam_scanner import (
     get_iam_users,
     check_iam_user_policies,
+    create_iam_mfa_finding,
 )
 from app.aws.ec2_scanner import (
     get_ec2_instances,
@@ -54,6 +54,16 @@ def run_aws_scan(region: str):
 
         results["iam"].extend(findings)
 
+        mfa_finding = create_iam_mfa_finding(
+            iam,
+            user_name,
+        )
+
+        if mfa_finding:
+            results["iam"].append(
+                mfa_finding
+            )
+
     # EC2
     ec2_instances = get_ec2_instances(region)
 
@@ -62,13 +72,17 @@ def run_aws_scan(region: str):
     )
 
     # Security Groups
-    security_groups = get_security_groups(region)
+    security_groups = get_security_groups(
+        region
+    )
 
     for security_group in security_groups:
         findings = check_security_group_rules(
             security_group
         )
 
-        results["security_groups"].extend(findings)
+        results["security_groups"].extend(
+            findings
+        )
 
     return results

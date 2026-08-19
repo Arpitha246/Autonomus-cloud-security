@@ -10,6 +10,63 @@ def get_iam_users(region: str):
 
     return response.get("Users", [])
 
+def check_iam_user_mfa(iam, user_name: str):
+    response = iam.list_mfa_devices(
+        UserName=user_name
+    )
+
+    return len(
+        response.get("MFADevices", [])
+    ) > 0
+
+def check_iam_user_mfa(iam, user_name: str):
+    response = iam.list_mfa_devices(
+        UserName=user_name
+    )
+
+    return len(
+        response.get("MFADevices", [])
+    ) > 0
+
+
+def create_iam_mfa_finding(
+    iam,
+    user_name: str,
+):
+    mfa_enabled = check_iam_user_mfa(
+        iam,
+        user_name,
+    )
+
+    if mfa_enabled:
+        return None
+
+    rule_risk = "HIGH"
+    issue = "MFA is not enabled for IAM user"
+
+    ml_risk = predict_risk(
+        resource_type="IAM User",
+        public_access=0,
+        internet_exposed=0,
+        privileged_policy=0,
+        sensitive_port=0,
+        remediation_available=0,
+        issue_category=2,
+    )
+
+    final_risk = get_final_risk(
+        rule_risk,
+        ml_risk,
+    )
+
+    return SecurityFinding(
+        resource_type="IAM User",
+        resource_name=user_name,
+        issue=issue,
+        risk=final_risk,
+        ml_risk=ml_risk,
+        remediation_available=False,
+    ).model_dump()
 
 def get_final_risk(rule_risk: str, ml_risk: str):
     risk_order = {
