@@ -1,5 +1,6 @@
 from app.aws.client import get_aws_client
 from app.schemas.security import SecurityFinding
+from app.ml.predictor import predict_risk
 
 
 def get_iam_users(region: str):
@@ -8,6 +9,20 @@ def get_iam_users(region: str):
     response = iam.list_users()
 
     return response.get("Users", [])
+
+
+def get_final_risk(rule_risk: str, ml_risk: str):
+    risk_order = {
+        "LOW": 0,
+        "MEDIUM": 1,
+        "HIGH": 2,
+        "CRITICAL": 3,
+    }
+
+    if risk_order.get(ml_risk, 0) > risk_order.get(rule_risk, 0):
+        return ml_risk
+
+    return rule_risk
 
 
 def check_iam_user_policies(iam, user_name: str):
@@ -23,25 +38,48 @@ def check_iam_user_policies(iam, user_name: str):
         policy_name = policy.get("PolicyName", "")
 
         if policy_name == "AdministratorAccess":
-            findings.append(
-                SecurityFinding(
-                    resource_type="IAM User",
-                    resource_name=user_name,
-                    issue="AdministratorAccess policy attached",
-                    risk="CRITICAL",
-                    remediation_available=True,
-                ).model_dump()
-            )
+            rule_risk = "CRITICAL"
+            issue = "AdministratorAccess policy attached"
+            remediation_available = True
+            privileged_policy = 1
+            issue_category = 3
 
         elif policy_name == "PowerUserAccess":
-            findings.append(
-                SecurityFinding(
-                    resource_type="IAM User",
-                    resource_name=user_name,
-                    issue="PowerUserAccess policy attached",
-                    risk="HIGH",
-                    remediation_available=False,
-                ).model_dump()
-            )
+            rule_risk = "HIGH"
+            issue = "PowerUserAccess policy attached"
+            remediation_available = False
+            privileged_policy = 1
+            issue_category = 2
+
+        else:
+            continue
+
+        ml_risk = predict_risk(
+            resource_type="IAM User",
+            public_access=0,
+            internet_exposed=1 if policy_name == "AdministratorAccess" else 0,
+            privileged_policy=privileged_policy,
+            sensitive_port=0,
+            remediation_available=int(
+                remediation_available
+            ),
+            issue_category=issue_category,
+        )
+
+        final_risk = get_final_risk(
+            rule_risk,
+            ml_risk,
+        )
+
+        findings.append(
+            SecurityFinding(
+                resource_type="IAM User",
+                resource_name=user_name,
+                issue=issue,
+                risk=final_risk,
+                ml_risk=ml_risk,
+                remediation_available=remediation_available,
+            ).model_dump()
+        )
 
     return findings
