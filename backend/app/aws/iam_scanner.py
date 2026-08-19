@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from app.aws.client import get_aws_client
 from app.schemas.security import SecurityFinding
 from app.ml.predictor import predict_risk
@@ -67,6 +68,73 @@ def create_iam_mfa_finding(
         ml_risk=ml_risk,
         remediation_available=False,
     ).model_dump()
+
+
+def create_iam_access_key_findings(
+    iam,
+    user_name: str,
+    max_age_days: int = 90,
+):
+    response = iam.list_access_keys(
+        UserName=user_name
+    )
+
+    findings = []
+
+    for key in response.get(
+        "AccessKeyMetadata",
+        []
+    ):
+        if key.get("Status") != "Active":
+            continue
+
+        create_date = key.get("CreateDate")
+
+        if not create_date:
+            continue
+
+        age_days = (
+            datetime.now(timezone.utc)
+            - create_date
+        ).days
+
+        if age_days < max_age_days:
+            continue
+
+        issue = (
+            f"Active IAM access key is "
+            f"{age_days} days old"
+        )
+
+        rule_risk = "HIGH"
+
+        ml_risk = predict_risk(
+            resource_type="IAM User",
+            public_access=0,
+            internet_exposed=0,
+            privileged_policy=0,
+            sensitive_port=0,
+            remediation_available=0,
+            issue_category=2,
+        )
+
+        final_risk = get_final_risk(
+            rule_risk,
+            ml_risk,
+        )
+
+        findings.append(
+            SecurityFinding(
+                resource_type="IAM User",
+                resource_name=user_name,
+                issue=issue,
+                risk=final_risk,
+                ml_risk=ml_risk,
+                remediation_available=False,
+            ).model_dump()
+        )
+
+    return findings
 
 def get_final_risk(rule_risk: str, ml_risk: str):
     risk_order = {

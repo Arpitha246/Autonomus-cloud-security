@@ -7,6 +7,7 @@ from app.aws.iam_scanner import (
     get_iam_users,
     check_iam_user_policies,
     create_iam_mfa_finding,
+    create_iam_access_key_findings,
 )
 from app.aws.ec2_scanner import (
     get_ec2_instances,
@@ -63,6 +64,15 @@ def run_aws_scan(region: str):
             results["iam"].append(
                 mfa_finding
             )
+
+        access_key_findings = create_iam_access_key_findings(
+            iam,
+            user_name,
+        )
+
+        results["iam"].extend(
+            access_key_findings
+        )
 
     # EC2
     ec2_instances = get_ec2_instances(region)
