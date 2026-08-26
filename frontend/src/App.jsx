@@ -103,16 +103,80 @@ const [auditError, setAuditError] = useState("");
       setScanLoading(false);
     }
   };
-  const remediateFinding = async (finding) => {
-    if (
-      finding.resource_type !== "S3 Bucket" ||
-      !finding.remediation_available
-    ) {
+    const remediateFinding = async (finding) => {
+    if (!finding.remediation_available) {
+      return;
+    }
+
+    let endpoint;
+    let confirmationMessage;
+
+    if (finding.resource_type === "S3 Bucket") {
+      endpoint = `/remediation/s3/${encodeURIComponent(
+        finding.resource_name
+      )}`;
+
+      confirmationMessage =
+        `Are you sure you want to remediate S3 bucket "${finding.resource_name}"?`;
+
+    } else if (finding.resource_type === "IAM User") {
+      const accessKeyMatch = finding.issue?.match(
+        /access key ([A-Z0-9-]+) is \d+ days old/i
+      );
+
+      if (!accessKeyMatch) {
+        setRemediationMessage(
+          "Unable to determine the IAM access key from this finding."
+        );
+        return;
+      }
+
+      const accessKeyId = accessKeyMatch[1];
+
+      endpoint =
+        `/remediation/iam/access-key/${encodeURIComponent(
+          finding.resource_name
+        )}/${encodeURIComponent(accessKeyId)}`;
+
+      confirmationMessage =
+        `Are you sure you want to deactivate IAM access key "${accessKeyId}" for user "${finding.resource_name}"?`;
+
+    } else if (finding.resource_type === "Security Group") {
+      if (
+        !finding.resource_id ||
+        finding.from_port == null ||
+        finding.to_port == null ||
+        !finding.protocol
+      ) {
+        setRemediationMessage(
+          "Security Group remediation data is incomplete."
+        );
+        return;
+      }
+
+      endpoint =
+        `/remediation/security-group/${encodeURIComponent(
+          finding.resource_id
+        )}?from_port=${encodeURIComponent(
+          finding.from_port
+        )}&to_port=${encodeURIComponent(
+          finding.to_port
+        )}&protocol=${encodeURIComponent(
+          finding.protocol
+        )}`;
+
+      confirmationMessage =
+        `Are you sure you want to revoke internet access for port ${finding.from_port}-${finding.to_port} on security group "${finding.resource_name}"?`;
+
+    } else {
+      setRemediationMessage(
+        "Remediation is not supported for this finding."
+      );
       return;
     }
 
     const confirmed = window.confirm(
-      `Are you sure you want to remediate S3 bucket "${finding.resource_name}"?`
+      confirmationMessage
     );
 
     if (!confirmed) {
@@ -127,9 +191,7 @@ const [auditError, setAuditError] = useState("");
         localStorage.getItem("access_token");
 
       const response = await fetch(
-        `${API_BASE_URL}/remediation/s3/${encodeURIComponent(
-          finding.resource_name
-        )}`,
+        `${API_BASE_URL}${endpoint}`,
         {
           method: "POST",
           headers: {
@@ -147,14 +209,17 @@ const [auditError, setAuditError] = useState("");
       }
 
       setRemediationMessage(
-        `Successfully remediated ${finding.resource_name}`
+        data.action ||
+          `Successfully remediated ${finding.resource_name}`
       );
 
       await runAwsScan();
+
     } catch (error) {
       setRemediationMessage(
         `Remediation failed: ${error.message}`
       );
+
     } finally {
       setRemediationLoading(false);
     }
