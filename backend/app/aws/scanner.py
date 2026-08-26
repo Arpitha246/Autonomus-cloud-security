@@ -74,13 +74,6 @@ def run_aws_scan(region: str):
             access_key_findings
         )
 
-    # EC2
-    ec2_instances = get_ec2_instances(region)
-
-    results["ec2"] = check_ec2_instances(
-        ec2_instances
-    )
-
     # Security Groups
     security_groups = get_security_groups(
         region
@@ -94,5 +87,15 @@ def run_aws_scan(region: str):
         results["security_groups"].extend(
             findings
         )
+
+    # EC2
+    ec2_instances = get_ec2_instances(
+        region
+    )
+
+    results["ec2"] = check_ec2_instances(
+        ec2_instances,
+        security_groups,
+    )
 
     return results
