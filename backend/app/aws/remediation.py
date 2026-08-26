@@ -22,3 +22,84 @@ def remediate_s3_public_access(
         "action": "Enabled S3 public access block",
         "status": "SUCCESS",
     }
+
+
+def remediate_security_group_rule(
+    group_id: str,
+    from_port: int,
+    to_port: int,
+    protocol: str,
+    region: str,
+):
+    ec2 = get_aws_client("ec2", region)
+
+    response = ec2.describe_security_groups(
+        GroupIds=[group_id]
+    )
+
+    security_groups = response.get(
+        "SecurityGroups",
+        []
+    )
+
+    if not security_groups:
+        raise ValueError(
+            f"Security group {group_id} was not found"
+        )
+
+    security_group = security_groups[0]
+
+    matching_rule = None
+
+    for permission in security_group.get(
+        "IpPermissions",
+        []
+    ):
+        if (
+            permission.get("IpProtocol") != protocol
+            or permission.get("FromPort") != from_port
+            or permission.get("ToPort") != to_port
+        ):
+            continue
+
+        for ip_range in permission.get(
+            "IpRanges",
+            []
+        ):
+            if ip_range.get("CidrIp") == "0.0.0.0/0":
+                matching_rule = permission
+                break
+
+        if matching_rule:
+            break
+
+    if not matching_rule:
+        raise ValueError(
+            "The requested internet-open security "
+            "group rule was not found"
+        )
+
+    ec2.revoke_security_group_ingress(
+        GroupId=group_id,
+        IpPermissions=[
+            {
+                "IpProtocol": protocol,
+                "FromPort": from_port,
+                "ToPort": to_port,
+                "IpRanges": [
+                    {
+                        "CidrIp": "0.0.0.0/0",
+                    }
+                ],
+            }
+        ],
+    )
+
+    return {
+        "security_group": group_id,
+        "action": (
+            f"Revoked internet access for "
+            f"port {from_port}-{to_port}"
+        ),
+        "status": "SUCCESS",
+    }
