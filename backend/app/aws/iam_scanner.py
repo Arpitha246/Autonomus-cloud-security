@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+
 from app.aws.client import get_aws_client
 from app.schemas.security import SecurityFinding
 from app.ml.predictor import predict_risk
@@ -11,7 +12,11 @@ def get_iam_users(region: str):
 
     return response.get("Users", [])
 
-def check_iam_user_mfa(iam, user_name: str):
+
+def check_iam_user_mfa(
+    iam,
+    user_name: str,
+):
     response = iam.list_mfa_devices(
         UserName=user_name
     )
@@ -20,14 +25,25 @@ def check_iam_user_mfa(iam, user_name: str):
         response.get("MFADevices", [])
     ) > 0
 
-def check_iam_user_mfa(iam, user_name: str):
-    response = iam.list_mfa_devices(
-        UserName=user_name
-    )
 
-    return len(
-        response.get("MFADevices", [])
-    ) > 0
+def get_final_risk(
+    rule_risk: str,
+    ml_risk: str,
+):
+    risk_order = {
+        "LOW": 0,
+        "MEDIUM": 1,
+        "HIGH": 2,
+        "CRITICAL": 3,
+    }
+
+    if risk_order.get(ml_risk, 0) > risk_order.get(
+        rule_risk,
+        0,
+    ):
+        return ml_risk
+
+    return rule_risk
 
 
 def create_iam_mfa_finding(
@@ -101,8 +117,14 @@ def create_iam_access_key_findings(
         if age_days < max_age_days:
             continue
 
+        access_key_id = key.get(
+            "AccessKeyId",
+            "Unknown",
+        )
+
         issue = (
-            f"Active IAM access key is "
+            f"Active IAM access key "
+            f"{access_key_id} is "
             f"{age_days} days old"
         )
 
@@ -114,7 +136,7 @@ def create_iam_access_key_findings(
             internet_exposed=0,
             privileged_policy=0,
             sensitive_port=0,
-            remediation_available=0,
+            remediation_available=1,
             issue_category=2,
         )
 
@@ -130,48 +152,48 @@ def create_iam_access_key_findings(
                 issue=issue,
                 risk=final_risk,
                 ml_risk=ml_risk,
-                remediation_available=False,
+                remediation_available=True,
             ).model_dump()
         )
 
     return findings
 
-def get_final_risk(rule_risk: str, ml_risk: str):
-    risk_order = {
-        "LOW": 0,
-        "MEDIUM": 1,
-        "HIGH": 2,
-        "CRITICAL": 3,
-    }
 
-    if risk_order.get(ml_risk, 0) > risk_order.get(rule_risk, 0):
-        return ml_risk
-
-    return rule_risk
-
-
-def check_iam_user_policies(iam, user_name: str):
+def check_iam_user_policies(
+    iam,
+    user_name: str,
+):
     response = iam.list_attached_user_policies(
         UserName=user_name
     )
 
-    policies = response.get("AttachedPolicies", [])
+    policies = response.get(
+        "AttachedPolicies",
+        []
+    )
 
     findings = []
 
     for policy in policies:
-        policy_name = policy.get("PolicyName", "")
+        policy_name = policy.get(
+            "PolicyName",
+            "",
+        )
 
         if policy_name == "AdministratorAccess":
             rule_risk = "CRITICAL"
-            issue = "AdministratorAccess policy attached"
+            issue = (
+                "AdministratorAccess policy attached"
+            )
             remediation_available = True
             privileged_policy = 1
             issue_category = 3
 
         elif policy_name == "PowerUserAccess":
             rule_risk = "HIGH"
-            issue = "PowerUserAccess policy attached"
+            issue = (
+                "PowerUserAccess policy attached"
+            )
             remediation_available = False
             privileged_policy = 1
             issue_category = 2
@@ -182,7 +204,11 @@ def check_iam_user_policies(iam, user_name: str):
         ml_risk = predict_risk(
             resource_type="IAM User",
             public_access=0,
-            internet_exposed=1 if policy_name == "AdministratorAccess" else 0,
+            internet_exposed=(
+                1
+                if policy_name == "AdministratorAccess"
+                else 0
+            ),
             privileged_policy=privileged_policy,
             sensitive_port=0,
             remediation_available=int(
@@ -203,7 +229,9 @@ def check_iam_user_policies(iam, user_name: str):
                 issue=issue,
                 risk=final_risk,
                 ml_risk=ml_risk,
-                remediation_available=remediation_available,
+                remediation_available=(
+                    remediation_available
+                ),
             ).model_dump()
         )
 

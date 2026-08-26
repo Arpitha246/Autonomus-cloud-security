@@ -1,3 +1,8 @@
+from app.aws.remediation import (
+    remediate_s3_public_access,
+    remediate_security_group_rule,
+    remediate_iam_access_key,
+)
 from sqlalchemy.orm import Session
 
 from app.aws.remediation import (
@@ -86,6 +91,47 @@ def remediate_security_group(
             status="FAILED",
             resource_type="Security Group",
             resource_name=group_id,
+            details=str(e),
+        )
+
+        raise
+def remediate_iam_access_key_service(
+    db: Session,
+    user_id: int,
+    user_name: str,
+    access_key_id: str,
+    region: str,
+):
+    try:
+        result = remediate_iam_access_key(
+            user_name=user_name,
+            access_key_id=access_key_id,
+            region=region,
+        )
+
+        create_audit_log(
+            db=db,
+            user_id=user_id,
+            action="IAM_ACCESS_KEY_REMEDIATION",
+            status="SUCCESS",
+            resource_type="IAM User",
+            resource_name=user_name,
+            details=(
+                f"Deactivated IAM access key "
+                f"{access_key_id}"
+            ),
+        )
+
+        return result
+
+    except Exception as e:
+        create_audit_log(
+            db=db,
+            user_id=user_id,
+            action="IAM_ACCESS_KEY_REMEDIATION",
+            status="FAILED",
+            resource_type="IAM User",
+            resource_name=user_name,
             details=str(e),
         )
 

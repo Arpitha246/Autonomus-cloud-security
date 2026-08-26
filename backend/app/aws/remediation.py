@@ -103,3 +103,51 @@ def remediate_security_group_rule(
         ),
         "status": "SUCCESS",
     }
+def remediate_iam_access_key(
+    user_name: str,
+    access_key_id: str,
+    region: str,
+):
+    iam = get_aws_client("iam", region)
+
+    response = iam.list_access_keys(
+        UserName=user_name
+    )
+
+    matching_key = None
+
+    for key in response.get(
+        "AccessKeyMetadata",
+        []
+    ):
+        if (
+            key.get("AccessKeyId")
+            == access_key_id
+        ):
+            matching_key = key
+            break
+
+    if not matching_key:
+        raise ValueError(
+            f"Access key {access_key_id} "
+            f"was not found for user {user_name}"
+        )
+
+    if matching_key.get("Status") != "Active":
+        raise ValueError(
+            f"Access key {access_key_id} "
+            "is not active"
+        )
+
+    iam.update_access_key(
+        UserName=user_name,
+        AccessKeyId=access_key_id,
+        Status="Inactive",
+    )
+
+    return {
+        "user": user_name,
+        "access_key": access_key_id,
+        "action": "Deactivated IAM access key",
+        "status": "SUCCESS",
+    }

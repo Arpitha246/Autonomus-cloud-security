@@ -1,3 +1,8 @@
+from app.services.remediation_service import (
+    remediate_s3_bucket,
+    remediate_security_group,
+    remediate_iam_access_key_service,
+)
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
@@ -45,5 +50,19 @@ def remediate_security_group_rule(
         from_port=from_port,
         to_port=to_port,
         protocol=protocol,
+        region="ap-south-1",
+    )
+@router.post("/iam/access-key/{user_name}/{access_key_id}")
+def remediate_iam_access_key(
+    user_name: str,
+    access_key_id: str,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    return remediate_iam_access_key_service(
+        db=db,
+        user_id=current_user.id,
+        user_name=user_name,
+        access_key_id=access_key_id,
         region="ap-south-1",
     )
