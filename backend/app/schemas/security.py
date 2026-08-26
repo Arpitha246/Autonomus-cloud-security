@@ -9,3 +9,8 @@ class SecurityFinding(BaseModel):
     risk: str
     ml_risk: Optional[str] = None
     remediation_available: bool = False
+
+    resource_id: Optional[str] = None
+    from_port: Optional[int] = None
+    to_port: Optional[int] = None
+    protocol: Optional[str] = None

@@ -85,14 +85,18 @@ def check_security_group_rules(
                 )
 
                 findings.append(
-                    SecurityFinding(
-                        resource_type="Security Group",
-                        resource_name=group_name,
-                        issue=issue,
-                        risk=final_risk,
-                        ml_risk=ml_risk,
-                        remediation_available=False,
-                    ).model_dump()
-                )
+    SecurityFinding(
+        resource_type="Security Group",
+        resource_name=group_name,
+        issue=issue,
+        risk=final_risk,
+        ml_risk=ml_risk,
+        remediation_available=True,
+        resource_id=security_group.get("GroupId"),
+        from_port=from_port,
+        to_port=to_port,
+        protocol=protocol,
+    ).model_dump()
+)
 
     return findings
