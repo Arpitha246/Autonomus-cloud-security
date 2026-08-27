@@ -185,7 +185,7 @@ def check_iam_user_policies(
             issue = (
                 "AdministratorAccess policy attached"
             )
-            remediation_available = True
+            remediation_available = False
             privileged_policy = 1
             issue_category = 3
 
