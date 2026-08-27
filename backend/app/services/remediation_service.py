@@ -1,13 +1,9 @@
-from app.aws.remediation import (
-    remediate_s3_public_access,
-    remediate_security_group_rule,
-    remediate_iam_access_key,
-)
 from sqlalchemy.orm import Session
 
 from app.aws.remediation import (
     remediate_s3_public_access,
     remediate_security_group_rule,
+    remediate_iam_access_key,
 )
 from app.services.audit_service import create_audit_log
 
@@ -46,7 +42,6 @@ def remediate_s3_bucket(
             resource_name=bucket_name,
             details=str(e),
         )
-
         raise
 
 
@@ -93,8 +88,9 @@ def remediate_security_group(
             resource_name=group_id,
             details=str(e),
         )
-
         raise
+
+
 def remediate_iam_access_key_service(
     db: Session,
     user_id: int,
@@ -134,5 +130,4 @@ def remediate_iam_access_key_service(
             resource_name=user_name,
             details=str(e),
         )
-
         raise
