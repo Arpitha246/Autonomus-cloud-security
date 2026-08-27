@@ -42,9 +42,12 @@ def authenticate_user(
         return None
 
     if not verify_password(
-        password,
-        user.hashed_password,
-    ):
-        return None
+    password,
+    user.hashed_password,
+):
+    return None
 
-    return user
+if not user.is_active:
+    return None
+
+return user
