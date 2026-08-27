@@ -2,18 +2,37 @@
 
 ## Overview
 
-An AI-powered cloud security platform that automatically scans AWS cloud resources, detects security misconfigurations, predicts risk severity using Machine Learning, performs automated remediation, generates reports, and provides a modern enterprise dashboard.
+An AI-powered cloud security platform that scans AWS cloud resources, detects security misconfigurations, predicts risk severity using Machine Learning, performs automated remediation, records audit logs, and provides a modern security dashboard.
+
+## Features
+
+- AWS security scanning
+  - S3
+  - IAM
+  - EC2
+  - Security Groups
+- Machine Learning-based risk assessment
+- Automated remediation
+  - S3 public access blocking
+  - IAM access-key deactivation
+  - Security Group internet-access rule revocation
+- JWT-based authentication
+- Role-aware audit log access
+- AWS scan audit logging
+- React-based security dashboard
+- FastAPI REST APIs
+- PostgreSQL database support
 
 ## Technology Stack
 
 ### Frontend
 - React.js
-- Tailwind CSS
-- ShadCN UI
+- Vite
 
 ### Backend
 - FastAPI
 - Python
+- SQLAlchemy
 
 ### Database
 - PostgreSQL
@@ -28,4 +47,6 @@ An AI-powered cloud security platform that automatically scans AWS cloud resourc
 
 ## Project Status
 
-🚧 Under Development
+Development complete for the current feature scope.
+
+Further production hardening and deployment configuration may be required before public deployment.
