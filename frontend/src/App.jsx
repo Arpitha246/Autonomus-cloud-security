@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./App.css";
+import DashboardCharts from "./DashboardCharts";
 
 const API_BASE_URL = "http://127.0.0.1:8000";
 
 function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [isRegisterMode, setIsRegisterMode] = useState(false);
 
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
@@ -21,8 +24,70 @@ function App() {
   const [remediationMessage, setRemediationMessage] = useState("");
 const [activePage, setActivePage] = useState("dashboard");
 const [auditLogs, setAuditLogs] = useState([]);
+const [auditStats, setAuditStats] = useState(null);
 const [auditLoading, setAuditLoading] = useState(false);
 const [auditError, setAuditError] = useState("");
+const [lastUpdated, setLastUpdated] = useState(null);
+const [liveRefreshing, setLiveRefreshing] = useState(false);
+
+  const loadLiveDashboard = async (showSpinner = false) => {
+    if (showSpinner) {
+      setLiveRefreshing(true);
+    }
+
+    try {
+      const token = localStorage.getItem("access_token");
+
+      const response = await fetch(
+        `${API_BASE_URL}/dashboard/live`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.detail || "Failed to load live dashboard"
+        );
+      }
+
+      setAuditStats(data.audit_stats);
+      setLastUpdated(data.last_updated);
+
+      if (data.scan) {
+        setScanResults(data.scan.results);
+      }
+    } catch (error) {
+      setAuditStats(null);
+    } finally {
+      if (showSpinner) {
+        setLiveRefreshing(false);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (!loggedIn) {
+      return;
+    }
+
+    loadLiveDashboard();
+    loadAuditLogs();
+
+    const intervalId = window.setInterval(() => {
+      loadLiveDashboard();
+      loadAuditLogs();
+    }, 10000);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [loggedIn]);
 
   const handleLogin = async (event) => {
     event.preventDefault();
@@ -70,6 +135,47 @@ const [auditError, setAuditError] = useState("");
     }
   };
 
+  const handleRegister = async (event) => {
+    event.preventDefault();
+
+    setMessage("");
+    setLoading(true);
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/auth/register`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            full_name: fullName,
+            email,
+            password,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.detail || "Registration failed"
+        );
+      }
+
+      setMessage("Account created! You can sign in now.");
+      setIsRegisterMode(false);
+      setFullName("");
+      setPassword("");
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const runAwsScan = async () => {
     setScanLoading(true);
     setScanError("");
@@ -97,6 +203,8 @@ const [auditError, setAuditError] = useState("");
       }
 
       setScanResults(data);
+      await loadLiveDashboard();
+      await loadAuditLogs();
     } catch (error) {
       setScanError(error.message);
     } finally {
@@ -214,6 +322,8 @@ const [auditError, setAuditError] = useState("");
       );
 
       await runAwsScan();
+      await loadLiveDashboard();
+      await loadAuditLogs();
 
     } catch (error) {
       setRemediationMessage(
@@ -224,6 +334,34 @@ const [auditError, setAuditError] = useState("");
       setRemediationLoading(false);
     }
   };
+
+const loadAuditStats = async () => {
+  try {
+    const token = localStorage.getItem("access_token");
+
+    const response = await fetch(
+      `${API_BASE_URL}/audit/stats`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.detail || "Failed to load audit stats"
+      );
+    }
+
+    setAuditStats(data);
+  } catch (error) {
+    setAuditStats(null);
+  }
+};
 
 const loadAuditLogs = async () => {
   setAuditLoading(true);
@@ -262,6 +400,9 @@ const loadAuditLogs = async () => {
 
     setLoggedIn(false);
     setScanResults(null);
+    setAuditLogs([]);
+    setAuditStats(null);
+    setLastUpdated(null);
     setEmail("");
     setPassword("");
     setMessage("");
@@ -395,6 +536,7 @@ const loadAuditLogs = async () => {
   onClick={() => {
     setActivePage("audit");
     loadAuditLogs();
+    loadLiveDashboard(true);
   }}
 >
   Audit Logs
@@ -416,6 +558,14 @@ const loadAuditLogs = async () => {
                   Monitor AWS security posture,
                   risks and remediation status.
                 </p>
+
+                {lastUpdated && (
+                  <p className="live-status">
+                    Live data · Last updated{" "}
+                    {new Date(lastUpdated).toLocaleTimeString()}
+                    {liveRefreshing ? " · Refreshing..." : " · Auto-refresh every 10s"}
+                  </p>
+                )}
               </div>
 
               <button
@@ -432,6 +582,13 @@ const loadAuditLogs = async () => {
             {scanError && (
               <div className="scan-error">
                 {scanError}
+              </div>
+            )}
+
+            {scanResults?.scan_mode === "mock" && (
+              <div className="scan-info">
+                {scanResults.message ||
+                  "Using demo scan data. Add AWS credentials to backend/.env for live scanning."}
               </div>
             )}
 
@@ -547,6 +704,12 @@ const loadAuditLogs = async () => {
               </div>
 
             </section>
+
+            <DashboardCharts
+              findings={findings}
+              auditStats={auditStats}
+              lastUpdated={lastUpdated}
+            />
 
             <section className="findings-section">
 
@@ -1296,7 +1459,28 @@ const loadAuditLogs = async () => {
 
         </div>
 
-        <form onSubmit={handleLogin}>
+        <form onSubmit={isRegisterMode ? handleRegister : handleLogin}>
+
+          {isRegisterMode && (
+            <div className="form-group">
+
+              <label htmlFor="fullName">
+                Full Name
+              </label>
+
+              <input
+                id="fullName"
+                type="text"
+                placeholder="Enter your full name"
+                value={fullName}
+                onChange={(event) =>
+                  setFullName(event.target.value)
+                }
+                required
+              />
+
+            </div>
+          )}
 
           <div className="form-group">
 
@@ -1341,16 +1525,34 @@ const loadAuditLogs = async () => {
             disabled={loading}
           >
             {loading
-              ? "Signing in..."
-              : "Sign In"}
+              ? isRegisterMode
+                ? "Creating account..."
+                : "Signing in..."
+              : isRegisterMode
+                ? "Create Account"
+                : "Sign In"}
           </button>
 
         </form>
 
+        <button
+          type="button"
+          className="auth-toggle"
+          onClick={() => {
+            setIsRegisterMode(!isRegisterMode);
+            setMessage("");
+          }}
+        >
+          {isRegisterMode
+            ? "Already have an account? Sign in"
+            : "Need an account? Create one"}
+        </button>
+
         {message && (
           <div
             className={
-              message === "Login successful!"
+              message === "Login successful!" ||
+              message === "Account created! You can sign in now."
                 ? "message success"
                 : "message error"
             }

@@ -4,6 +4,7 @@ from app.api import (
     aws_router,
     audit_router,
     remediation_router,
+    dashboard_router,
 )
 from app.services.scheduler_service import start_scheduler, stop_scheduler
 from fastapi import FastAPI
@@ -14,7 +15,7 @@ from app.database.base import Base
 from app.database.database import engine
 
 # Import models so SQLAlchemy knows about them
-from app.models import User
+from app.models import User, AuditLog, ScanSnapshot
 
 # Create all database tables
 Base.metadata.create_all(bind=engine)
@@ -51,6 +52,7 @@ app.include_router(users_router)
 app.include_router(aws_router)
 app.include_router(audit_router)
 app.include_router(remediation_router)
+app.include_router(dashboard_router)
 
 
 @app.get("/")

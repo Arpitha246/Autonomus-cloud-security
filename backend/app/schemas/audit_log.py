@@ -16,3 +16,14 @@ class AuditLogResponse(BaseModel):
     model_config = {
         "from_attributes": True
     }
+
+
+class AuditStatItem(BaseModel):
+    label: str
+    value: int
+
+
+class AuditStatsResponse(BaseModel):
+    activity_by_day: list[AuditStatItem]
+    actions_by_type: list[AuditStatItem]
+    status_breakdown: list[AuditStatItem]

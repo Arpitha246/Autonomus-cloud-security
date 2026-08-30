@@ -1,6 +1,19 @@
 from sqlalchemy.orm import Session
 
 from app.models.audit_log import AuditLog
+from app.models.user import User
+
+
+def get_audit_query(db: Session, current_user: User):
+    query = db.query(AuditLog)
+
+    if not current_user.is_admin:
+        query = query.filter(
+            (AuditLog.user_id == current_user.id)
+            | (AuditLog.user_id.is_(None))
+        )
+
+    return query
 
 
 def create_audit_log(

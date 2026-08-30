@@ -19,6 +19,12 @@ An AI-powered cloud security platform that scans AWS cloud resources, detects se
 - JWT-based authentication
 - Role-aware audit log access
 - AWS scan audit logging
+- Interactive security analytics charts
+  - Live dashboard auto-refresh every 10 seconds
+  - Risk severity distribution from real AWS scans
+  - Findings by AWS resource type
+  - Audit activity trend
+  - Remediation and scan status breakdown
 - React-based security dashboard
 - FastAPI REST APIs
 - PostgreSQL database support
@@ -28,6 +34,7 @@ An AI-powered cloud security platform that scans AWS cloud resources, detects se
 ### Frontend
 - React.js
 - Vite
+- Recharts
 
 ### Backend
 - FastAPI

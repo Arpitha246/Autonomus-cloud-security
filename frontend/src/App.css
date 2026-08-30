@@ -203,6 +203,22 @@ form button:disabled {
   color: #fca5a5;
 }
 
+.auth-toggle {
+  width: 100%;
+  margin-top: 16px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #60a5fa;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.auth-toggle:hover {
+  color: #93c5fd;
+  text-decoration: underline;
+}
+
 .login-footer {
   margin-top: 28px;
 
@@ -268,6 +284,12 @@ form button:disabled {
   color: #f8fafc;
 
   font-size: 16px;
+}
+
+.live-status {
+  margin-top: 8px;
+  color: #22c55e;
+  font-size: 12px;
 }
 
 .topbar-brand span {
@@ -437,6 +459,16 @@ form button:disabled {
   color: #fca5a5;
 }
 
+.scan-info {
+  margin-bottom: 20px;
+  padding: 13px 16px;
+  border: 1px solid #1d4ed8;
+  border-radius: 9px;
+  background: rgba(37, 99, 235, 0.15);
+  color: #93c5fd;
+  font-size: 13px;
+}
+
 /* RESOURCE CARDS */
 
 .resource-grid {
@@ -487,7 +519,8 @@ form button:disabled {
 /* RISK */
 
 .risk-section,
-.findings-section {
+.findings-section,
+.charts-section {
   margin-bottom: 28px;
 
   padding: 22px;
@@ -497,6 +530,62 @@ form button:disabled {
   border-radius: 12px;
 
   background: #0f172a;
+}
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.chart-card {
+  padding: 18px;
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+  background: #111827;
+}
+
+.chart-card-header {
+  margin-bottom: 14px;
+}
+
+.chart-card-header h3 {
+  margin: 0;
+  color: #f8fafc;
+  font-size: 15px;
+}
+
+.chart-card-header span {
+  display: block;
+  margin-top: 4px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.chart-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  padding: 20px;
+  border: 1px dashed #334155;
+  border-radius: 10px;
+  color: #94a3b8;
+  font-size: 13px;
+  text-align: center;
+}
+
+.dual-chart-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1100px) {
+  .charts-grid,
+  .dual-chart-layout {
+    grid-template-columns: 1fr;
+  }
 }
 
 .section-heading {

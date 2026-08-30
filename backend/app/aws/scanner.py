@@ -1,4 +1,6 @@
 from app.aws.client import get_aws_client
+from app.aws.mock_scanner import get_mock_scan_results
+from app.core.config import settings
 from app.aws.s3_scanner import (
     get_s3_buckets,
     check_bucket_public_access,
@@ -19,7 +21,17 @@ from app.aws.security_group_scanner import (
 )
 
 
+def aws_credentials_configured() -> bool:
+    return bool(
+        settings.aws_access_key_id
+        and settings.aws_secret_access_key
+    )
+
+
 def run_aws_scan(region: str):
+    if not aws_credentials_configured():
+        return get_mock_scan_results()
+
     results = {
         "s3": [],
         "iam": [],
@@ -97,5 +109,8 @@ def run_aws_scan(region: str):
         ec2_instances,
         security_groups,
     )
+
+    results["scan_mode"] = "live"
+    results["message"] = "Live AWS scan completed"
 
     return results
